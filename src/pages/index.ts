@@ -3,3 +3,7 @@ export { GoogleLogin } from './GoogleLogin';
 export { Onboarding } from './Onboarding';
 export { ProfessionRevealPage } from './ProfessionRevealPage';
 export { Roadmap } from './Roadmap';
+export { RoadmapPage } from './RoadmapPage';
+export { Auth } from './Auth';
+export { AIOnboarding } from './AIOnboarding';
+export { Overview } from './Overview';

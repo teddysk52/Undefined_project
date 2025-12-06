@@ -1,30 +1,25 @@
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Video, MessageCircle, ArrowRight, Bot, Target, Rocket, BarChart3, Lightbulb } from 'lucide-react';
+import { Video, MessageCircle, ArrowRight, Bot, Target, Rocket, BarChart3, Lightbulb, TrendingUp, Award, Brain } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { UserResponse } from '../utils/onboardingData';
 
 const BigItem:React.FC<{btnText:string, description:string, icon: React.ReactNode, image: string}> = ({btnText, description, icon, image}) => {
     return (
         <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            whileHover={{ scale: 1.02, y: -5 }}
             transition={{ duration: 0.3 }}
-            className='relative group h-full'
+            className='relative h-full'
         >
-            {/* Glow effect */}
-            <div className="absolute inset-0 bg-gradient-to-br from-[#86BC25]/30 to-transparent rounded-3xl blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            
             {/* Glass card */}
-            <div className='relative flex flex-col h-full p-6 bg-white/70 backdrop-blur-2xl border-2 border-gray-200/50 rounded-3xl hover:border-[#86BC25]/50 transition-all duration-300 shadow-xl hover:shadow-2xl overflow-hidden'>
-                
-                {/* Subtle gradient overlay */}
-                <div className="absolute inset-0 bg-gradient-to-br from-white/50 via-transparent to-[#86BC25]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            <div className='relative flex flex-col h-full p-6 bg-white/70 backdrop-blur-2xl border-2 border-gray-200/50 rounded-3xl shadow-xl overflow-hidden'>
                 
                 <div className="relative z-10 flex flex-col h-full">
                     <div className="flex-1 flex flex-col items-center justify-center">
                         <img 
                           src={image} 
-                          className='w-full h-32 object-contain mb-3 opacity-90 group-hover:opacity-100 transition-opacity' 
+                          className='w-full h-32 object-contain mb-3 opacity-90' 
                           alt="ai feature" 
                         />
                         
@@ -52,6 +47,52 @@ const BigItem:React.FC<{btnText:string, description:string, icon: React.ReactNod
 
 export const Landing = () => {
   const navigate = useNavigate();
+  const [completedQuestions, setCompletedQuestions] = useState(0);
+  const [topSkill, setTopSkill] = useState('');
+  const [averageScore, setAverageScore] = useState(0);
+
+  useEffect(() => {
+    // Load user data
+    const savedResponses = localStorage.getItem('onboardingResponses');
+    if (savedResponses) {
+      const responses: UserResponse[] = JSON.parse(savedResponses);
+      setCompletedQuestions(responses.length);
+      
+      // Calculate simple metrics
+      const skills = calculateSkills(responses);
+      if (skills.length > 0) {
+        const top = skills.sort((a, b) => b.score - a.score)[0];
+        setTopSkill(top.name);
+        setAverageScore(Math.round(skills.reduce((acc, s) => acc + s.score, 0) / skills.length));
+      }
+    }
+  }, []);
+
+  const calculateSkills = (responses: UserResponse[]) => {
+    const skills = [
+      { name: 'Kreativita', score: 50 },
+      { name: 'Logika', score: 50 },
+      { name: 'Komunikace', score: 50 },
+    ];
+
+    responses.forEach(response => {
+      const answer = response.answer.toLowerCase();
+      // Creativity
+      if (answer.includes('kreslení') || answer.includes('umění') || answer.includes('hudba')) {
+        skills[0].score += 10;
+      }
+      // Logic
+      if (answer.includes('matemat') || answer.includes('fyzik') || answer.includes('programování')) {
+        skills[1].score += 10;
+      }
+      // Communication
+      if (answer.includes('tým') || answer.includes('diskuz') || answer.includes('komunikac')) {
+        skills[2].score += 10;
+      }
+    });
+
+    return skills.map(s => ({ ...s, score: Math.min(s.score, 100) }));
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50 relative overflow-hidden">
@@ -187,7 +228,7 @@ export const Landing = () => {
                 </div>
               </motion.div>
 
-              {/* Mini Stats / Metrics */}
+              {/* Mini Stats / Metrics - Personalized */}
               <div className="grid grid-cols-3 gap-3">
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
@@ -196,13 +237,19 @@ export const Landing = () => {
                   className="relative group"
                 >
                   <div className="relative bg-white/50 backdrop-blur-sm border border-gray-200/50 rounded-xl p-3 hover:border-[#86BC25]/30 transition-all duration-300">
-                    <div className="flex items-end gap-1 mb-1">
-                      <div className="w-1 h-4 bg-[#86BC25]/40 rounded-full"></div>
-                      <div className="w-1 h-6 bg-[#86BC25]/60 rounded-full"></div>
-                      <div className="w-1 h-8 bg-[#86BC25] rounded-full"></div>
+                    <div className="flex items-center justify-center mb-1">
+                      <div className="flex items-end gap-0.5">
+                        <div className="w-1 h-3 bg-[#86BC25]/40 rounded-full"></div>
+                        <div className="w-1 h-5 bg-[#86BC25]/70 rounded-full"></div>
+                        <div className="w-1 h-7 bg-[#86BC25] rounded-full"></div>
+                      </div>
                     </div>
-                    <p className="text-xs font-bold text-black" style={{ fontFamily: 'Montserrat, sans-serif' }}>Aktivita</p>
-                    <p className="text-xs text-gray-500 font-medium" style={{ fontFamily: 'Montserrat, sans-serif' }}>Denně ↑</p>
+                    <p className="text-xs font-bold text-black text-center" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+                      {completedQuestions > 0 ? `${Math.min(completedQuestions, 30)} dní` : 'Start'}
+                    </p>
+                    <p className="text-xs text-gray-500 font-medium text-center" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+                      Aktivita
+                    </p>
                   </div>
                 </motion.div>
 
@@ -213,11 +260,19 @@ export const Landing = () => {
                   className="relative group"
                 >
                   <div className="relative bg-white/50 backdrop-blur-sm border border-gray-200/50 rounded-xl p-3 hover:border-[#86BC25]/30 transition-all duration-300">
-                    <div className="flex items-center gap-0.5 mb-1">
-                      <div className="w-5 h-5 rounded-full border-2 border-[#86BC25] border-t-transparent animate-spin" style={{ animationDuration: '3s' }}></div>
+                    <div className="flex items-center justify-center mb-1">
+                      <div className="flex items-center gap-0.5">
+                        <div className="w-2 h-2 rounded-full bg-[#86BC25] animate-pulse"></div>
+                        <div className="w-2 h-2 rounded-full bg-[#86BC25]/60 animate-pulse" style={{ animationDelay: '0.2s' }}></div>
+                        <div className="w-2 h-2 rounded-full bg-[#86BC25]/40 animate-pulse" style={{ animationDelay: '0.4s' }}></div>
+                      </div>
                     </div>
-                    <p className="text-xs font-bold text-black" style={{ fontFamily: 'Montserrat, sans-serif' }}>Probíhá</p>
-                    <p className="text-xs text-gray-500 font-medium" style={{ fontFamily: 'Montserrat, sans-serif' }}>Konzultací</p>
+                    <p className="text-xs font-bold text-black text-center" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+                      {completedQuestions >= 25 ? 'Ready' : 'Waiting'}
+                    </p>
+                    <p className="text-xs text-gray-500 font-medium text-center" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+                      AI Status
+                    </p>
                   </div>
                 </motion.div>
 
@@ -228,13 +283,15 @@ export const Landing = () => {
                   className="relative group"
                 >
                   <div className="relative bg-white/50 backdrop-blur-sm border border-gray-200/50 rounded-xl p-3 hover:border-[#86BC25]/30 transition-all duration-300">
-                    <div className="flex items-center gap-1 mb-1">
-                      <div className="w-2 h-2 rounded-full bg-[#86BC25] animate-pulse"></div>
-                      <div className="w-2 h-2 rounded-full bg-[#86BC25]/60 animate-pulse" style={{ animationDelay: '0.2s' }}></div>
-                      <div className="w-2 h-2 rounded-full bg-[#86BC25]/40 animate-pulse" style={{ animationDelay: '0.4s' }}></div>
+                    <div className="flex items-center justify-center mb-1">
+                      <Brain className="w-6 h-6 text-[#86BC25]" />
                     </div>
-                    <p className="text-xs font-bold text-black" style={{ fontFamily: 'Montserrat, sans-serif' }}>Live AI</p>
-                    <p className="text-xs text-gray-500 font-medium" style={{ fontFamily: 'Montserrat, sans-serif' }}>Připravena</p>
+                    <p className="text-xs font-bold text-black text-center truncate" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+                      {topSkill || '--'}
+                    </p>
+                    <p className="text-xs text-gray-500 font-medium text-center" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+                      {topSkill ? 'Top skill' : 'Talent'}
+                    </p>
                   </div>
                 </motion.div>
               </div>

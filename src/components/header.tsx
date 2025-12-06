@@ -1,11 +1,35 @@
-import { Bubbles, House, LayoutDashboard, Video, LogOut, User } from "lucide-react";
+import { Bubbles, House, LayoutDashboard, Video, LogOut, User, Map } from "lucide-react";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 const Header:React.FC<{}> = () => {
-    // Измени на true чтобы увидеть залогиненное состояние
-    const [isLoggedIn] = useState(true);
-    const [userName] = useState("Ivan");
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [userName, setUserName] = useState("");
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        const checkAuth = () => {
+            const authenticated = localStorage.getItem('isAuthenticated');
+            const name = localStorage.getItem('username');
+            setIsLoggedIn(!!authenticated);
+            setUserName(name || 'User');
+        };
+        
+        checkAuth();
+        // Listen for storage changes
+        window.addEventListener('storage', checkAuth);
+        return () => window.removeEventListener('storage', checkAuth);
+    }, []);
+
+    const handleLogout = () => {
+        localStorage.removeItem('isAuthenticated');
+        localStorage.removeItem('username');
+        localStorage.removeItem('onboardingComplete');
+        localStorage.removeItem('onboardingResponses');
+        setIsLoggedIn(false);
+        navigate('/auth');
+    };
 
     return (
         <motion.header 
@@ -37,9 +61,10 @@ const Header:React.FC<{}> = () => {
                     {/* Navigation */}
                     <nav className="hidden md:flex items-center gap-1">
                         <MenuItem label="Domů" href="/" icon={<House size={17} />} />
+                        <MenuItem label="Přehled" href="/prehled" icon={<LayoutDashboard size={17} />} />
+                        <MenuItem label="Roadmap" href="/roadmap" icon={<Map size={17} />} />
                         <MenuItem label="AI Chat" href="/ai-chat" icon={<Bubbles size={17} />} />
                         <MenuItem label="Video Chat" href="/contact" icon={<Video size={17} />} />
-                        <MenuItem label="Přehled" href="/overview" icon={<LayoutDashboard size={17} />} />
                     </nav>
 
                     {/* User Section */}
@@ -56,6 +81,7 @@ const Header:React.FC<{}> = () => {
                                     </span>
                                 </motion.div>
                                 <motion.button 
+                                    onClick={handleLogout}
                                     whileHover={{ scale: 1.05 }}
                                     whileTap={{ scale: 0.98 }}
                                     className="p-2.5 rounded-xl border-2 border-gray-200 hover:border-red-500 hover:bg-red-50 transition-all duration-300 group"
